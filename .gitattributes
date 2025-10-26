@@ -1,2 +1,24 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+
+# Java source files (main language)
+*.java linguist-detectable=true
+*.java linguist-language=Java
+
+*.xml linguist-language=XML
+*.properties linguist-language=Properties
+*.yml linguist-language=YAML
+
+static/* linguist-vendored
+public/* linguist-vendored
+resources/static/* linguist-vendored
+resources/public/* linguist-vendored
+node_modules/* linguist-vendored
+*.min.js linguist-vendored
+*.css linguist-vendored
+*.map linguist-vendored
+
+target/* linguist-vendored
+build/* linguist-vendored
+out/* linguist-vendored
