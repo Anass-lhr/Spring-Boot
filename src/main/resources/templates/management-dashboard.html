@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Management Dashboard - Signals</title>
+    <link rel="stylesheet" th:href="@{/navbar.css}">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .main-content {
+            margin-left: 60px;
+            padding: 20px;
+            transition: margin-left 0.3s;
+        }
+
+        body.sidebar-open .main-content {
+            margin-left: 250px;
+        }
+
+        .signal-card {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+
+        .signal-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .signal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .urgency-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .urgency-LOW {
+            background-color: #cff4fc;
+            color: #055160;
+        }
+
+        .urgency-MEDIUM {
+            background-color: #fff3cd;
+            color: #664d03;
+        }
+
+        .urgency-HIGH {
+            background-color: #f8d7da;
+            color: #842029;
+        }
+
+        .urgency-CRITICAL {
+            background-color: #842029;
+            color: #ffffff;
+        }
+
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .status-OPEN {
+            background-color: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-IN_PROGRESS {
+            background-color: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-RESOLVED {
+            background-color: #e2e3e5;
+            color: #41464b;
+            text-decoration: line-through;
+        }
+
+        .signal-content {
+            padding: 20px;
+        }
+
+        .signal-footer {
+            padding: 10px 20px;
+            border-top: 1px solid #eee;
+            background-color: #f8f9fa;
+            font-size: 0.9rem;
+        }
+
+        .signal-actions {
+            text-align: right;
+        }
+
+        .signal-thumbnail {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 15px;
+        }
+
+        .modal-body img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+<!-- Include sidebar navigation -->
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="main-content">
+    <div class="container py-4">
+        <h2 class="mb-4">Signal Management</h2>
+
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form id="filterForm" class="row g-3" th:action="@{/signals/dashboard}" method="get">
+                    <div class="col-md-4">
+                        <label for="statusFilter" class="form-label">Status</label>
+                        <select class="form-select" id="statusFilter" name="status" th:value="${statusFilter}">
+                            <option value="">All</option>
+                            <option value="OPEN" th:selected="${statusFilter == 'OPEN'}">Open</option>
+                            <option value="IN_PROGRESS" th:selected="${statusFilter == 'IN_PROGRESS'}">In Progress</option>
+                            <option value="RESOLVED" th:selected="${statusFilter == 'RESOLVED'}">Resolved</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="urgencyFilter" class="form-label">Urgency</label>
+                        <select class="form-select" id="urgencyFilter" name="urgency" th:value="${urgencyFilter}">
+                            <option value="">All</option>
+                            <option value="LOW" th:selected="${urgencyFilter == 'LOW'}">Low</option>
+                            <option value="MEDIUM" th:selected="${urgencyFilter == 'MEDIUM'}">Medium</option>
+                            <option value="HIGH" th:selected="${urgencyFilter == 'HIGH'}">High</option>
+                            <option value="CRITICAL" th:selected="${urgencyFilter == 'CRITICAL'}">Critical</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                        <button type="reset" class="btn btn-secondary ms-2" id="resetButton">Reset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Signal List -->
+        <div th:if="${signals.empty}" class="alert alert-info">
+            No signals found.
+        </div>
+
+        <div th:each="signal : ${signals}" class="signal-card">
+            <div class="signal-header">
+                <h5 class="mb-0" th:text="${signal.title}"></h5>
+                <div>
+                    <span class="badge urgency-badge" th:classappend="'urgency-' + ${signal.urgencyLevel}" th:text="${signal.urgencyLevel}"></span>
+                    <span class="badge status-badge" th:classappend="'status-' + ${signal.status}" th:text="${signal.status}"></span>
+                </div>
+            </div>
+            <div class="signal-content">
+                <div class="row">
+                    <div class="col" th:if="${signal.hasPhotos}">
+                        <img th:src="@{'/signals/photos/' + ${signal.id} + '/thumbnail'}" alt="Signal Photo" class="signal-thumbnail">
+                    </div>
+                    <div th:class="${signal.hasPhotos} ? 'col-md-9' : 'col-12'">
+                        <p th:text="${signal.description}"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="signal-footer">
+                <div class="row">
+                    <div class="col">
+                        <small>From: <span th:text="${signal.senderName}"></span></small>
+                        <br>
+                        <small>Created: <span th:text="${#temporals.format(signal.createdAt, 'yyyy-MM-dd HH:mm')}"></span></small>
+                    </div>
+                    <div class="col signal-actions" th:if="${signal.status.name() != 'RESOLVED'}">
+                        <button class="btn btn-sm btn-primary view-details" th:data-id="${signal.id}">View Details</button>
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-sm btn-info update-status" th:data-id="${signal.id}" th:data-status="IN_PROGRESS" th:if="${signal.status.name() == 'OPEN'}">Mark In Progress</button>
+                            <button class="btn btn-sm btn-success update-status" th:data-id="${signal.id}" th:data-status="RESOLVED">Resolve</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Signal Details Modal -->
+<div class="modal fade" id="signalDetailsModal" tabindex="-1" aria-labelledby="signalDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="signalDetailsModalLabel">Signal Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <h4 id="modalTitle"></h4>
+                    <div class="d-flex">
+                        <span class="badge me-2" id="modalUrgency"></span>
+                        <span class="badge" id="modalStatus"></span>
+                    </div>
+                </div>
+                <p id="modalDescription"></p>
+                <div class="mb-3">
+                    <p><strong>From:</strong> <span id="modalSender"></span></p>
+                    <p><strong>Created:</strong> <span id="modalCreatedAt"></span></p>
+                    <p id="modalResolvedAtContainer" style="display:none;"><strong>Resolved:</strong> <span id="modalResolvedAt"></span></p>
+                </div>
+                <div id="photoGallery" class="row"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <div id="modalStatusButtons">
+                    <button type="button" class="btn btn-info" id="modalInProgressBtn">Mark In Progress</button>
+                    <button type="button" class="btn btn-success" id="modalResolveBtn">Resolve</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Signal details modal
+        const detailsModal = new bootstrap.Modal(document.getElementById('signalDetailsModal'));
+        let currentSignalId = null;
+        let currentSignalStatus = null;
+
+        // Handle 'View Details' button clicks
+        document.querySelectorAll('.view-details').forEach(button => {
+            button.addEventListener('click', function() {
+                const signalId = this.getAttribute('data-id');
+                currentSignalId = signalId;
+
+                // Fetch signal details via AJAX
+                fetch(`/signals/${signalId}/details`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Store current status
+                        currentSignalStatus = data.status;
+
+                        // Populate modal with signal data
+                        document.getElementById('modalTitle').textContent = data.title;
+                        document.getElementById('modalDescription').textContent = data.description;
+                        document.getElementById('modalSender').textContent = data.senderName;
+                        document.getElementById('modalCreatedAt').textContent = new Date(data.createdAt).toLocaleString();
+
+                        // Set urgency badge
+                        const urgencyBadge = document.getElementById('modalUrgency');
+                        urgencyBadge.textContent = data.urgencyLevel;
+                        urgencyBadge.className = `badge urgency-badge urgency-${data.urgencyLevel}`;
+
+                        // Set status badge
+                        const statusBadge = document.getElementById('modalStatus');
+                        statusBadge.textContent = data.status;
+                        statusBadge.className = `badge status-badge status-${data.status}`;
+
+                        // Handle resolved date if available
+                        const resolvedContainer = document.getElementById('modalResolvedAtContainer');
+                        if (data.resolvedAt) {
+                            document.getElementById('modalResolvedAt').textContent = new Date(data.resolvedAt).toLocaleString();
+                            resolvedContainer.style.display = 'block';
+                        } else {
+                            resolvedContainer.style.display = 'none';
+                        }
+
+                        // Show/hide status action buttons based on current status
+                        const modalStatusButtons = document.getElementById('modalStatusButtons');
+                        const modalInProgressBtn = document.getElementById('modalInProgressBtn');
+                        const modalResolveBtn = document.getElementById('modalResolveBtn');
+
+                        if (data.status === 'RESOLVED') {
+                            modalStatusButtons.style.display = 'none';
+                        } else {
+                            modalStatusButtons.style.display = 'block';
+
+                            // Show/hide "Mark In Progress" button based on current status
+                            if (data.status === 'OPEN') {
+                                modalInProgressBtn.style.display = 'inline-block';
+                            } else {
+                                modalInProgressBtn.style.display = 'none';
+                            }
+                        }
+
+                        // Load photos if available
+                        const gallery = document.getElementById('photoGallery');
+                        gallery.innerHTML = '';
+
+                        if (data.photoIds && data.photoIds.length > 0) {
+                            data.photoIds.forEach(photoId => {
+                                const col = document.createElement('div');
+                                col.className = 'col-md-4 mb-3';
+
+                                const img = document.createElement('img');
+                                img.src = `/signals/photos/${photoId}`;
+                                img.className = 'img-fluid rounded';
+                                img.alt = 'Signal photo';
+
+                                col.appendChild(img);
+                                gallery.appendChild(col);
+                            });
+                        } else {
+                            gallery.innerHTML = '<div class="col-12"><p class="text-muted">No photos attached</p></div>';
+                        }
+
+                        // Show the modal
+                        detailsModal.show();
+                    })
+                    .catch(error => {
+                        console.error('Error fetching signal details:', error);
+                    });
+            });
+        });
+
+        // Handle status update button clicks (in the list view)
+        document.querySelectorAll('.update-status').forEach(button => {
+            button.addEventListener('click', function() {
+                const signalId = this.getAttribute('data-id');
+                const newStatus = this.getAttribute('data-status');
+                updateSignalStatus(signalId, newStatus);
+            });
+        });
+
+        // Handle In Progress button click in modal
+        document.getElementById('modalInProgressBtn').addEventListener('click', function() {
+            if (currentSignalId) {
+                updateSignalStatus(currentSignalId, 'IN_PROGRESS');
+            }
+        });
+
+        // Handle Resolve button click in modal
+        document.getElementById('modalResolveBtn').addEventListener('click', function() {
+            if (currentSignalId) {
+                updateSignalStatus(currentSignalId, 'RESOLVED');
+            }
+        });
+
+        // Function to update signal status
+        function updateSignalStatus(signalId, newStatus) {
+            // Send status update request via AJAX
+            fetch(`/signals/${signalId}/status?status=${newStatus}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    // Reload the page to reflect changes
+                    window.location.reload();
+                } else {
+                    alert('Failed to update signal status. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating signal status:', error);
+                alert('An error occurred while trying to update the signal status.');
+            });
+        }
+
+        // Handle filter form reset
+        document.getElementById('resetButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = '/signals/dashboard';
+        });
+    });
+</script>
+</body>
+</html>

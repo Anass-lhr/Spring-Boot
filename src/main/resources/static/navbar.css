@@ -1,0 +1,200 @@
+/* Navbar styling */
+.navbar {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 30px;
+    height: 70px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(100, 100, 250, 0.3);
+}
+
+.navbar ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+
+.navbar li {
+    margin: 0 12px;
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+.navbar li a {
+    display: block;
+    color: #333;
+    font-size: 16px;
+    padding: 10px 14px;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: color 0.3s, transform 0.2s;
+    position: relative;
+    font-weight: 600;
+}
+
+.navbar li a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #4568dc, #5e85db);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease-in-out;
+}
+
+.navbar li a:hover {
+    color: #4568dc;
+    transform: translateY(-2px);
+}
+
+.navbar li a:hover::after,
+.navbar li a.active::after {
+    transform: scaleX(1);
+}
+
+.navbar li a.active {
+    color: #4568dc;
+}
+
+.navbar .right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.navbar .logout-btn {
+    background: linear-gradient(135deg, #4568dc, #6a85b6);
+    color: white;
+    padding: 8px 20px;
+    border-radius: 30px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.navbar .logout-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #3f5fc9, #6a85b6);
+}
+
+.navbar .logo {
+    font-size: 24px;
+    font-weight: 700;
+    color: #4568dc;
+    letter-spacing: 0.5px;
+    margin-right: 20px;
+    margin-left: 0.7cm;
+}
+
+.menu-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 30px;
+    height: 21px;
+    cursor: pointer;
+}
+
+.menu-toggle span {
+    height: 3px;
+    width: 100%;
+    background-color: #333;
+    border-radius: 3px;
+    transition: all 0.3s ease;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #ffffff;
+    color: #333;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+html, body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* Responsive styles */
+@media screen and (max-width: 992px) {
+    .menu-toggle {
+        display: flex;
+        margin-left: auto;
+    }
+
+    .navbar {
+        padding: 0 20px;
+    }
+
+    .navbar ul:not(.right), .navbar .right ul {
+        position: fixed;
+        top: 70px;
+        left: -100%;
+        width: 250px;
+        height: calc(100vh - 70px);
+        background: rgba(255, 255, 255, 0.95);
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        transition: left 0.3s ease;
+        overflow-y: auto;
+        z-index: 1001;
+    }
+
+    .navbar ul.active {
+        left: 0;
+    }
+
+    .navbar li {
+        width: 100%;
+        margin: 8px 0;
+        height: auto;
+    }
+
+    .navbar li a {
+        width: 100%;
+        padding: 12px 5px;
+    }
+
+    .navbar .right {
+        margin-left: 0;
+        width: auto;
+        justify-content: flex-end;
+    }
+
+    .navbar-overlay {
+        position: fixed;
+        top: 70px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        display: none;
+    }
+
+    .navbar-overlay.active {
+        display: block;
+    }
+}

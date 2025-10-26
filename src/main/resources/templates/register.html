@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add User</title>
+    <link rel="stylesheet" th:href="@{/navbar.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+
+
+        /* Center the form separately */
+        .page-content {
+            min-height: calc(100vh - 70px); /* full screen minus navbar */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Container (the form) */
+        .container {
+            background: white;
+            padding: 2.2rem 1.8rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 320px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 1.2rem;
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .message {
+            padding: 10px 16px;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .inputbox {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .inputbox label {
+            margin-bottom: 0.3rem;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .inputbox input,
+        .inputbox select {
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .inputbox input:focus,
+        .inputbox select:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        button {
+            margin-top: 1rem;
+            padding: 0.6rem;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+
+</head>
+<body>
+
+<!-- Navbar always at the top -->
+<div th:replace="fragments :: navbar"></div>
+
+<!-- New wrapper for centering -->
+<div class="page-content">
+    <div class="container">
+        <h2>Add User</h2>
+
+        <div th:if="${successMessage}" class="message success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="message error" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/auth/register}" method="post" th:object="${request}">
+            <div class="inputbox">
+                <label for="firstname">First Name</label>
+                <input type="text" id="firstname" th:field="*{firstname}" required>
+            </div>
+
+            <div class="inputbox">
+                <label for="lastname">Last Name</label>
+                <input type="text" id="lastname" th:field="*{lastname}" required>
+            </div>
+
+            <div class="inputbox">
+                <label for="email">Email</label>
+                <input type="email" id="email" th:field="*{email}" required>
+            </div>
+
+            <div class="inputbox">
+                <label for="password">Password</label>
+                <input type="password" id="password" th:field="*{password}" required>
+            </div>
+
+            <div class="inputbox">
+                <label for="address">Address</label>
+                <input type="text" id="address" th:field="*{address}" required>
+            </div>
+
+            <div class="inputbox">
+                <label for="role">Role</label>
+                <select id="role" th:field="*{role}" required>
+                    <option value="">-- Select Role --</option>
+                    <option value="admin">Admin</option>
+                    <option value="director">Director</option>
+                    <option value="manager">Manager</option>
+                    <option value="supervisor">Supervisor</option>
+                    <option value="staff">Staff</option>
+                </select>
+            </div>
+
+            <button type="submit">Register</button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

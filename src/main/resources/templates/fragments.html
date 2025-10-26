@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Navigation Fragments</title>
+
+</head>
+<body>
+<!-- Navbar Fragment -->
+<div th:fragment="navbar">
+    <div class="navbar">
+        <div class="logo">TMS</div>
+
+        <div class="menu-toggle" id="menuToggle">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <ul id="mainMenu">
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_admin'', ''ROLE_director'', ''ROLE_manager'')')}">
+                <a th:href="@{/}" class="nav-link">Home</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_supervisor'', ''ROLE_staff'')')}">
+                <a th:href="@{/2}" class="nav-link">Home</a>
+            </li>
+            <li><a th:href="@{/chat}" class="nav-link">Chat</a></li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_supervisor'', ''ROLE_staff'')')}" class="sidebar-section">
+                <a th:href="@{/signals/send}" class="nav-link">Send Signal</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_admin'', ''ROLE_director'', ''ROLE_manager'')')}">
+                <a th:href="@{/teams}" class="nav-link">Teams</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_admin'', ''ROLE_director'', ''ROLE_manager'')')}">
+                <a th:href="@{/tasks}" class="nav-link">Tasks</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAuthority(''ROLE_admin'')')}">
+                <a th:href="@{/auth/register}" class="nav-link">Add User</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_admin'', ''ROLE_director'', ''ROLE_manager'')')}">
+                <a th:href="@{/users}" class="nav-link">Manage Users</a>
+            </li>
+            <li th:if="${#authorization.expression('hasAnyAuthority(''ROLE_admin'', ''ROLE_director'', ''ROLE_manager'')')}">
+                <a th:href="@{/signals/dashboard}" class="nav-link">Signals</a>
+            </li>
+        </ul>
+
+        <div class="right">
+            <a th:href="@{/auth/logout}" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="navbar-overlay" id="navbarOverlay"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const menuToggle = document.getElementById('menuToggle');
+            const mainMenu = document.getElementById('mainMenu');
+            const navbarOverlay = document.getElementById('navbarOverlay');
+
+            const currentLocation = window.location.pathname;
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            navLinks.forEach(link => {
+                const linkPath = link.getAttribute('href');
+                if (currentLocation === linkPath || (linkPath !== '/' && currentLocation.startsWith(linkPath))) {
+                    link.classList.add('active');
+                }
+            });
+
+            if (menuToggle) {
+                menuToggle.addEventListener('click', function() {
+                    mainMenu.classList.toggle('active');
+                    navbarOverlay.classList.toggle('active');
+                });
+
+                navbarOverlay.addEventListener('click', function() {
+                    mainMenu.classList.remove('active');
+                    navbarOverlay.classList.remove('active');
+                });
+            }
+
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 992) {
+                    mainMenu.classList.remove('active');
+                    navbarOverlay.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

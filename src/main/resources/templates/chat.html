@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/navbar.css}">
+    <style>
+
+        /* Chat container */
+        .chat-container {
+            display: flex;
+            height: calc(100vh - 80px);
+            margin: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background-color: #27293d;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+            text-align: center;
+            background: #1e1e2f;
+            border-bottom: 1px solid #333;
+        }
+
+        .team-list {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .global-chat,
+        .team-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.3s;
+            text-decoration: none;
+            color: #eee;
+        }
+
+        .global-chat:hover,
+        .team-item:hover {
+            background-color: #3c3f58;
+        }
+
+        .global-chat.active,
+        .team-item.active {
+            background-color: #007bff;
+            color: white;
+        }
+
+        /* Chat content */
+        .chat-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #fafbfc;
+        }
+
+        .chat-header {
+            padding: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+            background-color: #ffffff;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+        }
+
+        .connection-status {
+            margin-left: 10px;
+            font-size: 0.8em;
+        }
+
+        .connected {
+            color: #28a745;
+        }
+
+        .disconnected {
+            color: #dc3545;
+        }
+
+        .messages-container {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 70%;
+            margin-bottom: 20px;
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-size: 0.95em;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .message-self {
+            align-self: flex-end;
+            background-color: #c9f7f5;
+        }
+
+        .message-other {
+            align-self: flex-start;
+            background-color: #eaeaea;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8em;
+            margin-bottom: 8px;
+            color: #888;
+        }
+
+        .message-sender {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .message-timestamp {
+            font-style: italic;
+        }
+
+        .message-content {
+            color: #444;
+            word-wrap: break-word;
+        }
+
+        .input-container {
+            display: flex;
+            padding: 15px 20px;
+            background-color: #fff;
+            border-top: 1px solid #ddd;
+        }
+
+        .message-input {
+            flex-grow: 1;
+            padding: 12px 20px;
+            border: 1px solid #ccc;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1em;
+        }
+
+        .send-button {
+            margin-left: 10px;
+            padding: 12px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .send-button:hover {
+            background-color: #0056b3;
+        }
+
+        .no-team-message {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+            color: #999;
+        }
+
+        .no-team-message i {
+            font-size: 4em;
+            margin-bottom: 20px;
+            color: #ccc;
+        }
+
+        /* Scrollbar custom */
+        .sidebar::-webkit-scrollbar,
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb,
+        .messages-container::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Navbar fragment -->
+<div th:replace="~{fragments :: navbar}"></div>
+
+<!-- Chat container -->
+<div class="chat-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">Chats</div>
+
+        <!-- Global Chat Link -->
+        <a href="/chat/global" class="global-chat" th:classappend="${activeChat == 'global'} ? 'active' : ''">
+            <i class="fas fa-globe"></i> Global Chat
+        </a>
+
+        <div class="team-list">
+            <div th:if="${teams.empty}" class="team-item">
+                No teams available
+            </div>
+
+            <!-- Team Chat Links -->
+            <a th:each="team : ${teams}"
+               th:href="@{/chat/team/{id}(id=${team.id})}"
+               class="team-item"
+               th:classappend="${activeChat == 'team-' + team.id} ? 'active' : ''">
+                <i class="fas fa-users"></i> <span th:text="${team.name}">Team Name</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Chat content -->
+    <div class="chat-content">
+        <div class="chat-header">
+            <span id="current-chat-title">
+                <span th:if="${activeChat == 'global'}">Global Chat</span>
+                <span th:if="${activeChat != 'global' && activeChat != null}" th:text="${activeTeam != null ? activeTeam.name : 'Select a chat'}">Chat Title</span>
+                <span th:if="${activeChat == null}">Select a chat</span>
+            </span>
+            <span id="connection-status" class="connection-status"></span>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages-container" id="messages-container">
+            <div th:if="${activeChat == null}" class="no-team-message">
+                <i class="fas fa-comments"></i>
+                <p>Select a chat to start messaging</p>
+            </div>
+
+            <div id="chat-messages">
+                <!-- Render initial messages in correct order -->
+                <div th:each="message : ${messages}" class="message"
+                     th:classappend="${message.sender.id == currentUser.id} ? 'message-self' : 'message-other'">
+                    <div class="message-header">
+                        <span class="message-sender" th:text="${message.sender.firstname + ' ' + message.sender.lastname}">Sender Name</span>
+                        <span class="message-timestamp" th:text="${#temporals.format(message.timestamp, 'dd/MM/yyyy HH:mm')}">Timestamp</span>
+                    </div>
+                    <div class="message-content" th:text="${message.content}">Message content</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-container" th:if="${activeChat != null}">
+            <input type="text" id="message-input" class="message-input" placeholder="Type your message...">
+            <button id="send-button" class="send-button">Send</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<script>
+    // Global variables
+    let stompClient = null;
+    let activeChat = '[[${activeChat}]]';
+    let activeTeamId = [[${activeTeam != null ? activeTeam.id : 'null'}]];
+
+    // User information
+    const currentUser = {
+        id: [[${currentUser.id}]],
+        firstname: '[[${currentUser.firstname}]]',
+        lastname: '[[${currentUser.lastname}]]'
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, activeChat:', activeChat);
+        console.log('activeTeamId:', activeTeamId);
+        console.log('Current user:', currentUser);
+
+        // Initialize WebSocket connection
+        connect();
+
+        // Add Enter key event listener to input field
+        const inputField = document.getElementById('message-input');
+        if (inputField) {
+            inputField.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        }
+
+        // Add click event listener to send button
+        const sendButton = document.getElementById('send-button');
+        if (sendButton) {
+            sendButton.addEventListener('click', sendMessage);
+        }
+
+        // Scroll to the bottom of messages container on initial load
+        scrollToBottom();
+    });
+
+    function connect() {
+        // Create a new SockJS object with an error handler
+        let socket;
+        try {
+            socket = new SockJS('/ws');
+        } catch (error) {
+            console.error('Error creating SockJS object:', error);
+            updateConnectionStatus(false);
+            setTimeout(connect, 3000);
+            return;
+        }
+
+        // Create Stomp client
+        stompClient = Stomp.over(socket);
+
+        // Connection options
+        const connectOptions = {
+            // If you need headers for authentication, add them here
+        };
+
+        // Disable debug logs to keep console clean
+        stompClient.debug = null;
+
+        // Connect with retry mechanism
+        connectWithRetry(connectOptions);
+    }
+
+    function connectWithRetry(connectOptions, retryCount = 0) {
+        const MAX_RETRIES = 5;
+        const RETRY_DELAY = 2000; // 2 seconds
+
+        stompClient.connect(
+            connectOptions,
+            // Success callback
+            function(frame) {
+                console.log('Connected to WebSocket');
+                updateConnectionStatus(true);
+
+                // Subscribe to global chat
+                stompClient.subscribe('/topic/global', function(message) {
+                    showMessage(JSON.parse(message.body));
+                });
+
+                // Subscribe to team chat if activeTeamId exists
+                if (activeTeamId && activeTeamId !== 'null') {
+                    stompClient.subscribe('/topic/team/' + activeTeamId, function(message) {
+                        showMessage(JSON.parse(message.body));
+                    });
+                }
+            },
+            // Error callback
+            function(error) {
+                console.error('WebSocket connection error:', error);
+                updateConnectionStatus(false);
+
+                if (retryCount < MAX_RETRIES) {
+                    console.log(`Retrying connection (${retryCount + 1}/${MAX_RETRIES}) in ${RETRY_DELAY}ms...`);
+                    setTimeout(() => {
+                        connectWithRetry(connectOptions, retryCount + 1);
+                    }, RETRY_DELAY);
+                } else {
+                    console.error('Max retries reached. Please refresh the page to try again.');
+                }
+            }
+        );
+    }
+
+    function updateConnectionStatus(isConnected) {
+        const statusIndicator = document.getElementById('connection-status');
+        if (statusIndicator) {
+            statusIndicator.className = 'connection-status ' + (isConnected ? 'connected' : 'disconnected');
+            statusIndicator.innerHTML = ' <i class="fas fa-circle"></i> ' + (isConnected ? 'Connected' : 'Disconnected');
+        }
+    }
+
+    function showMessage(message) {
+        console.log('Received message:', message);
+
+        const chatMessages = document.getElementById('chat-messages');
+        if (!chatMessages) {
+            console.error('Chat messages container not found');
+            return;
+        }
+
+        const messageDiv = document.createElement('div');
+
+        // Check if this message is from the current user
+        const isCurrentUser = currentUser &&
+                             message.senderId == currentUser.id;
+
+        messageDiv.className = 'message ' + (isCurrentUser ? 'message-self' : 'message-other');
+
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'message-header';
+
+        const senderSpan = document.createElement('span');
+        senderSpan.className = 'message-sender';
+        senderSpan.textContent = message.senderFirstname + ' ' + message.senderLastname;
+
+        const timestampSpan = document.createElement('span');
+        timestampSpan.className = 'message-timestamp';
+        const date = new Date(message.timestamp);
+        timestampSpan.textContent = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+
+        headerDiv.appendChild(senderSpan);
+        headerDiv.appendChild(timestampSpan);
+
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'message-content';
+        contentDiv.textContent = message.content;
+
+        messageDiv.appendChild(headerDiv);
+        messageDiv.appendChild(contentDiv);
+
+        // Append message to the end
+        chatMessages.appendChild(messageDiv);
+
+        // Scroll to the bottom after adding new message
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        const messagesContainer = document.getElementById('messages-container');
+        if (messagesContainer) {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    }
+
+    function sendMessage() {
+        const messageInput = document.getElementById('message-input');
+        const content = messageInput.value.trim();
+
+        if (!content) {
+            return; // Don't send empty messages
+        }
+
+        if (!stompClient || !stompClient.connected) {
+            console.log('Not connected. Attempting to reconnect...');
+            connect();
+            setTimeout(() => {
+                if (stompClient && stompClient.connected) {
+                    doSendMessage(content, messageInput);
+                } else {
+                    alert('Unable to connect to chat server. Please try again later.');
+                }
+            }, 1000);
+            return;
+        }
+
+        doSendMessage(content, messageInput);
+    }
+
+    function doSendMessage(content, messageInput) {
+        const messageObject = {
+            content: content
+        };
+
+        try {
+            console.log('Sending message in chat:', activeChat);
+
+            if (activeChat === 'global') {
+                stompClient.send("/app/chat.sendMessage", {}, JSON.stringify(messageObject));
+            } else if (activeChat.startsWith('team-') && activeTeamId && activeTeamId !== 'null') {
+                stompClient.send("/app/chat.sendTeamMessage/" + activeTeamId, {}, JSON.stringify(messageObject));
+            }
+
+            // Clear input only after successful send
+            messageInput.value = '';
+        } catch (error) {
+            console.error('Error sending message:', error);
+            alert('Failed to send message. Please try again.');
+        }
+    }
+</script>
+
+</body>
+</html>
